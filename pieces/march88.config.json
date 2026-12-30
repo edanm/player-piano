@@ -1,0 +1,227 @@
+{
+ "id": "march88",
+ "title": "March 88",
+ "composer": "Peter Bence",
+ "tempo": 88,
+ "key": -3,
+ "keyChanges": {
+  "24": -1
+ },
+ "meters": {
+  "37": 5
+ },
+ "octaves": [
+  {
+   "page": 2,
+   "row": 2,
+   "staff": 1,
+   "x0": 575,
+   "x1": 725,
+   "shift": -1
+  },
+  {
+   "page": 2,
+   "row": 4,
+   "staff": 1,
+   "x0": 1010,
+   "x1": 1100,
+   "shift": -1
+  },
+  {
+   "page": 3,
+   "row": 3,
+   "staff": 0,
+   "x0": 325,
+   "x1": 415,
+   "shift": 1
+  },
+  {
+   "page": 4,
+   "row": 1,
+   "staff": 0,
+   "x0": 668,
+   "x1": 745,
+   "shift": 1
+  },
+  {
+   "page": 4,
+   "row": 1,
+   "staff": 1,
+   "x0": 568,
+   "x1": 745,
+   "shift": -1
+  },
+  {
+   "page": 4,
+   "row": 3,
+   "staff": 1,
+   "x0": 1068,
+   "x1": 1200,
+   "shift": -1
+  },
+  {
+   "page": 4,
+   "row": 4,
+   "staff": 0,
+   "x0": 170,
+   "x1": 285,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 0,
+   "staff": 0,
+   "x0": 1108,
+   "x1": 1200,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 0,
+   "staff": 1,
+   "x0": 1090,
+   "x1": 1200,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 1,
+   "staff": 0,
+   "x0": 190,
+   "x1": 250,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 2,
+   "staff": 0,
+   "x0": 362,
+   "x1": 772,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 4,
+   "staff": 0,
+   "x0": 930,
+   "x1": 1200,
+   "shift": 1
+  },
+  {
+   "page": 5,
+   "row": 4,
+   "staff": 1,
+   "x0": 1020,
+   "x1": 1200,
+   "shift": -1
+  },
+  {
+   "page": 6,
+   "row": 0,
+   "staff": 0,
+   "x0": 190,
+   "x1": 302,
+   "shift": 1
+  },
+  {
+   "page": 6,
+   "row": 0,
+   "staff": 0,
+   "x0": 399,
+   "x1": 543,
+   "shift": 1
+  },
+  {
+   "page": 6,
+   "row": 0,
+   "staff": 0,
+   "x0": 627,
+   "x1": 758,
+   "shift": 1
+  },
+  {
+   "page": 6,
+   "row": 0,
+   "staff": 0,
+   "x0": 837,
+   "x1": 953,
+   "shift": 1
+  },
+  {
+   "page": 6,
+   "row": 0,
+   "staff": 1,
+   "x0": 190,
+   "x1": 245,
+   "shift": -1
+  },
+  {
+   "page": 6,
+   "row": 2,
+   "staff": 1,
+   "x0": 580,
+   "x1": 620,
+   "shift": -1
+  },
+  {
+   "page": 7,
+   "row": 4,
+   "staff": 1,
+   "x0": 1080,
+   "x1": 1200,
+   "shift": -1
+  }
+ ],
+ "sections": [
+  [
+   "Opening",
+   1,
+   5
+  ],
+  [
+   "Second statement",
+   6,
+   10
+  ],
+  [
+   "Bars 11–18",
+   11,
+   18
+  ],
+  [
+   "Return",
+   19,
+   23
+  ],
+  [
+   "D minor",
+   24,
+   28
+  ],
+  [
+   "Bars 29–35",
+   29,
+   35
+  ],
+  [
+   "Cadenza",
+   36,
+   39
+  ],
+  [
+   "Reprise",
+   40,
+   44
+  ],
+  [
+   "Climax",
+   45,
+   48
+  ],
+  [
+   "Coda",
+   49,
+   54
+  ]
+ ]
+}

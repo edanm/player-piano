@@ -1,0 +1,6 @@
+.passphrase
+pieces/private/
+.claude/
+__pycache__/
+*.pdf
+.DS_Store

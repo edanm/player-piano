@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Player Piano">
+<meta name="theme-color" content="#1d1b20">
+<title>Player Piano</title>
+<style>
+:root{--bg:#1d1b20;--panel:#2a2730;--ink:#f3eff7;--dim:#a49db0;--rh:#e8590c;--lh:#1c7ed6;--ok:#2b9348;--bad:#d62839;--accent:#f4b942}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.35 -apple-system,system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:inherit}
+button,select{background:var(--panel);border:1px solid #46414f;border-radius:8px;padding:6px 10px;min-height:36px;touch-action:manipulation}
+button.on{background:var(--accent);color:#1d1b20;border-color:var(--accent);font-weight:600}
+button.big{font-weight:700;background:#3d3848;flex:1}
+header{display:flex;gap:6px;padding:6px 8px;align-items:center}
+header select{flex:1;min-width:0}
+.seg{display:flex}.seg button{border-radius:0}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
+#sheet{flex:1;min-height:0;overflow-y:auto;background:#fff;color:#000;position:relative;-webkit-overflow-scrolling:touch}
+#sheet .sys{display:block;margin:0 auto;padding:2px 0;cursor:pointer;overflow:visible}
+#sheet .sys.cur{background:#fffbe9}
+#sheet .sys.off{opacity:.35}
+#sheet.blind .sys{visibility:hidden}
+#cover-note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#666;font-size:17px;text-align:center;padding:20px}
+#sheet.blind #cover-note{display:flex}
+g[data-n].rh{color:var(--rh)}g[data-n].lh{color:var(--lh)}
+.hl ellipse.rh{fill:var(--rh);fill-opacity:.55}.hl ellipse.lh{fill:var(--lh);fill-opacity:.55}
+.hl ellipse.ring{fill:none!important;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.hl ellipse.ok{fill:var(--ok);fill-opacity:.75}
+.hl ellipse.faint{fill-opacity:.15}
+.hl rect.cover{fill:#e9e6ee}
+#info{display:flex;gap:10px;align-items:center;padding:4px 10px;min-height:28px;font-size:14px;white-space:nowrap;overflow:hidden}
+#info .rh{color:#ff8a4c;font-weight:600}#info .lh{color:#66b2ff;font-weight:600}
+#info .r{margin-left:auto;color:var(--dim)}
+#controls{display:flex;gap:6px;padding:2px 8px 6px;align-items:center}
+#controls input[type=range]{flex:1;min-width:60px;accent-color:var(--accent)}
+.kbwrap{position:relative}
+.mini{height:14px;background:#111;position:relative;touch-action:none}
+.mini i{position:absolute;top:3px;width:5px;height:8px;border-radius:2px;margin-left:-2px}
+.mini .view{position:absolute;top:0;bottom:0;border:1.5px solid var(--accent);border-radius:3px}
+.mini .c{position:absolute;top:0;bottom:0;width:1px;background:#444}
+.kb{overflow-x:auto;overflow-y:hidden;touch-action:pan-x;background:#000;scrollbar-width:none}
+.kb::-webkit-scrollbar{display:none}
+.keys{position:relative;height:100%}
+.k{position:absolute;top:0;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;padding-bottom:4px;border-radius:0 0 5px 5px;white-space:nowrap}
+.k.w{height:100%;background:#fbfaf7;border:1px solid #777;border-top:0;color:#999}
+.k.b{height:62%;background:#222;border:1px solid #000;z-index:2;color:#888;font-size:10px}
+.k.rh{background:var(--rh)!important;color:#fff!important}
+.k.lh{background:var(--lh)!important;color:#fff!important}
+.k.ok{background:var(--ok)!important;color:#fff!important}
+.k.bad{background:var(--bad)!important;color:#fff!important}
+.k.down{filter:brightness(.8)}
+.k.mid::after{content:'';position:absolute;bottom:20px;width:5px;height:5px;border-radius:3px;background:#bbb}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.show{display:flex}
+.card{background:var(--panel);width:min(560px,100%);max-height:88%;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+.card h3{margin:2px 0 10px}
+.row{display:flex;gap:8px;align-items:center;margin:9px 0;flex-wrap:wrap}
+.row>label{width:96px;color:var(--dim);flex:none}
+.row input[type=number]{width:70px;background:#1d1b20;border:1px solid #46414f;border-radius:8px;padding:6px;-webkit-user-select:text;user-select:text}
+.row input[type=password],.row input[type=text]{flex:1;background:#1d1b20;border:1px solid #46414f;border-radius:8px;padding:8px;-webkit-user-select:text;user-select:text;font-size:16px}
+.note{color:var(--dim);font-size:13px}
+@media (max-height:520px){header{padding:2px 8px}button,select{min-height:30px;padding:3px 8px}#info{min-height:20px;padding:1px 10px}#controls{padding:1px 8px 3px}.mini{height:9px}.mini i{top:1px;height:6px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <select id="piece" aria-label="Piece"></select>
+    <div class="seg"><button id="mLearn">Learn</button><button id="mDrill">Drill</button></div>
+    <button id="gear" aria-label="Options">⚙︎ Options</button>
+  </header>
+  <div id="sheet"><div id="cover-note"></div></div>
+  <div id="info"></div>
+  <div id="controls"></div>
+  <div id="boards"></div>
+</div>
+<div class="modal" id="opts"><div class="card" id="optsCard"></div></div>
+<div class="modal" id="dlg"><div class="card" id="dlgCard"></div></div>
+<!--PIECES-->
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k.startsWith('on') ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids);
+  return e;
+};
+const svgEl = (tag, attrs) => {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+};
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('pp.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('pp.' + k, JSON.stringify(v)); } catch {} }
+};
+
+const DEFAULTS = {
+  mode: 'learn', piece: 'rach235', keySize: 'auto', boards: 'auto', sound: true,
+  learn: { hands: 'both', speed: 60, loop: true, repeats: false },
+  drill: { hands: 'both', ask: 'all', order: 'seq', prompt: 'score', game: 'practice', repeats: true, octave: false, follow: true }
+};
+const S = store.get('settings', {});
+for (const k in DEFAULTS) S[k] = typeof DEFAULTS[k] === 'object' ? { ...DEFAULTS[k], ...S[k] } : S[k] ?? DEFAULTS[k];
+const save = () => store.set('settings', S);
+const cfg = () => S[S.mode];
+
+/* ---------- sound ---------- */
+let ac, master;
+function audio() {
+  if (!ac) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ac.createDynamicsCompressor();
+    comp.connect(ac.destination);
+    master = ac.createGain(); master.gain.value = .8; master.connect(comp);
+  }
+  if (ac.state !== 'running') ac.resume();
+  return ac;
+}
+function tone(midi, dur = 1.2, vol = .25, when = 0) {
+  if (!S.sound) return;
+  const a = audio(), t = a.currentTime + when, f = 440 * 2 ** ((midi - 69) / 12);
+  const g = a.createGain(), lp = a.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, f * 8 + 600);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + .006);
+  g.gain.exponentialRampToValueAtTime(vol * .35, t + .25);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur + .25);
+  g.connect(lp); lp.connect(master);
+  // low strings get more upper partials so they carry on small speakers
+  const amps = f < 130 ? [.5, 1, .8, .55, .35, .2] : [1, .45, .22, .12, .06];
+  amps.forEach((amp, i) => {
+    const o = a.createOscillator(), og = a.createGain();
+    o.frequency.value = f * (i + 1) * (1 + i * .0004);
+    og.gain.value = amp * .6;
+    o.connect(og); og.connect(g);
+    o.start(t); o.stop(t + dur + .3);
+  });
+}
+const chord = (notes, dur) => notes.forEach(n => tone(n.m, dur, .28 / Math.sqrt(Math.max(1, notes.length / 2))));
+
+/* ---------- pieces ---------- */
+const PIECES = [...document.querySelectorAll('script[type="application/x-piece"]')].map(s => ({ ...s.dataset, raw: s.textContent.trim() }));
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const gunzip = bytes => new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+async function decrypt(raw, pass) {
+  const d = b64(raw), salt = d.slice(0, 16), iv = d.slice(16, 28);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.trim()), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, d.slice(28)));
+}
+const cache = {};
+async function loadPiece(meta) {
+  if (cache[meta.id]) return cache[meta.id];
+  let bytes;
+  if (meta.locked) {
+    const pass = store.get('pass', '');
+    if (!pass) return null;
+    try { bytes = await decrypt(meta.raw, pass); } catch { return null; }
+  } else bytes = b64(meta.raw);
+  const p = JSON.parse(await gunzip(bytes));
+  const starts = [0];
+  p.barLen.forEach((l, i) => starts[i + 1] = starts[i] + l);
+  p.events.forEach(e => e.at = starts[e.bar - 1] + e.b);
+  p.bars = p.barLen.length;
+  return cache[meta.id] = p;
+}
+
+/* ---------- sheet ---------- */
+let P = null, sysEls = [], heads = {};
+function buildSheet() {
+  const sheet = $('sheet');
+  sheet.querySelectorAll('.sys').forEach(e => e.remove());
+  heads = {};
+  sysEls = P.systems.map((s, i) => {
+    let svg;
+    if (s.svg) {
+      svg = new DOMParser().parseFromString(s.svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml').documentElement;
+      svg = document.importNode(svg, true);
+    } else {
+      svg = svgEl('svg', { viewBox: `0 0 ${s.w} ${s.h}` });
+      svg.append(svgEl('image', { href: s.img, width: s.w, height: s.h }));
+    }
+    svg.classList.add('sys');
+    const hl = svgEl('g', { class: 'hl' });
+    svg.append(hl);
+    svg.hl = hl;
+    svg.querySelectorAll('g[data-n]').forEach(g => heads[g.getAttribute('data-n')] = g);
+    svg.addEventListener('click', ev => sheetTap(i, ev));
+    sheet.append(svg);
+    return svg;
+  });
+  sizeSheet();
+}
+function sizeSheet() {
+  if (!P) return;
+  const sheet = $('sheet'), W = sheet.clientWidth, H = sheet.clientHeight;
+  sysEls.forEach((svg, i) => {
+    const s = P.systems[i];
+    const widest = s.img ? Math.max(...P.systems.map(x => x.w)) : s.w;
+    // fill the width, but try to keep the next system in view too
+    const tallest = Math.max(...P.systems.map(x => x.h));
+    const width = Math.min(W, 1100, Math.max(640, H * .56 * widest / Math.min(tallest, s.w * .5)));
+    const w = width * s.w / widest;
+    svg.style.width = w + 'px';
+    svg.style.height = w * s.h / s.w + 'px';
+  });
+}
+function sheetTap(sys, ev) {
+  const svg = sysEls[sys], pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  let best = -1, dist = 1e9;
+  P.events.forEach((e, i) => {
+    if (e.sys !== sys) return;
+    const d = Math.min(...e.notes.map(n => Math.abs(n.x - pt.x) + Math.abs(n.y - pt.y) * .15));
+    if (d < dist) { dist = d; best = i; }
+  });
+  if (best >= 0) (S.mode === 'learn' ? Learn : Drill).jump(best);
+}
+function clearMarks() {
+  sysEls.forEach(s => { s.hl.textContent = ''; s.classList.remove('cur', 'off'); });
+  $('sheet').querySelectorAll('g[data-n].rh,g[data-n].lh').forEach(g => g.classList.remove('rh', 'lh'));
+}
+function mark(n, sys, cls) {
+  const r = P.r;
+  sysEls[sys].hl.append(svgEl('ellipse', { cx: n.x, cy: n.y, rx: r * 1.15, ry: r * .85, class: cls }));
+}
+function colourHead(n) {
+  (n.ids || []).forEach(id => heads[id]?.classList.add(n.h ? 'lh' : 'rh'));
+}
+function scrollToSys(i) {
+  const sheet = $('sheet'), s = sysEls[i];
+  sysEls[i].classList.add('cur');
+  const top = s.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop;
+  const want = Math.max(0, top - Math.min(30, (sheet.clientHeight - s.clientHeight) / 2));
+  if (Math.abs(sheet.scrollTop - want) > 4) sheet.scrollTo({ top: want, behavior: 'smooth' });
+}
+
+/* ---------- keyboard ---------- */
+const LOW = 21, HIGH = 108, NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const isBlack = m => [1, 3, 6, 8, 10].includes(m % 12);
+const keyName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+let boards = [];
+class Board {
+  constructor(hand, height, width) {
+    this.hand = hand;
+    this.mini = el('div', { class: 'mini' });
+    this.view = el('div', { class: 'view' });
+    this.scroll = el('div', { class: 'kb', style: `height:${height}px` });
+    const keys = el('div', { class: 'keys' });
+    this.scroll.append(keys);
+    $('boards').append(el('div', { class: 'kbwrap' }, this.mini, this.scroll));
+    const total = $('boards').clientWidth;
+    const ww = width === 'fit' ? total / 52 : width;
+    this.keys = {}; this.pos = {};
+    let x = 0;
+    for (let m = LOW; m <= HIGH; m++) {
+      const black = isBlack(m), w = black ? ww * .64 : ww, left = black ? x - w / 2 : x;
+      const k = el('div', { class: `k ${black ? 'b' : 'w'}${m === 60 ? ' mid' : ''}`, style: `left:${left}px;width:${w}px` });
+      k.dataset.m = m;
+      k.base = m % 12 === 0 ? keyName(m) : '';
+      k.textContent = k.base;
+      if (ww < 30) k.style.fontSize = '9px';
+      keys.append(k);
+      this.keys[m] = k;
+      this.pos[m] = left + w / 2;
+      if (!black) x += ww;
+    }
+    keys.style.width = x + 'px';
+    this.total = x;
+    this.mini.append(this.view);
+    for (let m = 24; m <= HIGH; m += 12) this.mini.append(el('div', { class: 'c', style: `left:${this.pos[m] / x * 100}%` }));
+    this.dots = [];
+    this.scroll.addEventListener('scroll', () => this.frame());
+    this.bindTaps(keys);
+    this.bindMini();
+  }
+  bindTaps(keys) {
+    const down = new Map();
+    keys.addEventListener('pointerdown', e => {
+      const k = e.target.closest('.k');
+      if (!k) return;
+      audio();
+      down.set(e.pointerId, { k, x: e.clientX, y: e.clientY, s: this.scroll.scrollLeft });
+      k.classList.add('down');
+    });
+    const end = (e, press) => {
+      const d = down.get(e.pointerId);
+      if (!d) return;
+      down.delete(e.pointerId);
+      d.k.classList.remove('down');
+      if (press && Math.abs(e.clientX - d.x) < 12 && Math.abs(this.scroll.scrollLeft - d.s) < 6) keyPressed(+d.k.dataset.m, this);
+    };
+    keys.addEventListener('pointerup', e => end(e, true));
+    keys.addEventListener('pointercancel', e => end(e, false));
+  }
+  bindMini() {
+    const go = e => {
+      const r = this.mini.getBoundingClientRect();
+      this.scroll.scrollLeft = (e.clientX - r.left) / r.width * this.total - this.scroll.clientWidth / 2;
+    };
+    this.mini.addEventListener('pointerdown', e => { this.mini.setPointerCapture(e.pointerId); go(e); });
+    this.mini.addEventListener('pointermove', e => { if (this.mini.hasPointerCapture(e.pointerId)) go(e); });
+  }
+  frame() {
+    this.view.style.left = this.scroll.scrollLeft / this.total * 100 + '%';
+    this.view.style.width = Math.min(1, this.scroll.clientWidth / this.total) * 100 + '%';
+  }
+  set(m, cls, label) {
+    const k = this.keys[m];
+    if (!k) return;
+    k.classList.add(cls);
+    k.textContent = label ?? keyName(m);
+    const dot = el('i', { style: `left:${this.pos[m] / this.total * 100}%;background:var(--${cls})` });
+    dot.dataset.m = m;
+    this.mini.append(dot);
+    this.dots.push(dot);
+  }
+  clear(m) {
+    for (const k of m == null ? Object.values(this.keys) : [this.keys[m]]) {
+      k.classList.remove('rh', 'lh', 'ok', 'bad');
+      k.textContent = k.base;
+    }
+    this.dots = this.dots.filter(d => (m == null || +d.dataset.m === m) ? (d.remove(), false) : true);
+  }
+  /** Scroll so these notes are on screen (centred on the middle of them). */
+  show(midis, force, smooth = true) {
+    if (!midis.length) return;
+    const xs = midis.map(m => this.pos[m]), lo = Math.min(...xs), hi = Math.max(...xs);
+    const l = this.scroll.scrollLeft, w = this.scroll.clientWidth;
+    if (!force && lo > l + 14 && hi < l + w - 14) return this.frame();
+    let target = (lo + hi) / 2 - w / 2;
+    if (hi - lo > w - 30) target = this.hand === 1 ? lo - 20 : hi - w + 20;
+    this.scroll.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'auto' });
+    this.frame();
+  }
+}
+const boardFor = h => boards.length > 1 ? boards[h ? 1 : 0] : boards[0];
+function buildBoards() {
+  const box = $('boards');
+  box.textContent = '';
+  const w = innerWidth, h = innerHeight, hands = cfg().hands;
+  const two = S.boards === 'two' || (S.boards === 'auto' && hands === 'both' && w < 900 && h > 600);
+  let size = S.keySize;
+  if (size === 'auto') size = S.mode === 'learn' ? (w >= 900 ? 'fit' : 'm') : (w >= 700 ? 'l' : 'm');
+  const width = { fit: 'fit', s: 30, m: 38, l: 48 }[size];
+  const height = two ? Math.min(128, h * .145) : Math.max(110, Math.min(220, h * .25));
+  // upper board is the right hand, lower board the left
+  boards = two ? [new Board(0, height, width), new Board(1, height, width)] : [new Board(null, height, width)];
+  homeBoards();
+}
+/** Park each keyboard on the typical notes of its hand in the current range. */
+function homeBoards() {
+  if (!P) return;
+  const [a, b] = range();
+  boards.forEach(bd => {
+    const ms = [];
+    P.events.forEach(e => { if (e.bar >= a && e.bar <= b) e.notes.forEach(n => { if (bd.hand === null || bd.hand === n.h) ms.push(n.m); }); });
+    ms.sort((x, y) => x - y);
+    bd.show([ms[ms.length >> 1] ?? (bd.hand ? 45 : 67)], true, false);
+  });
+}
+
+/* ---------- range & selection ---------- */
+function range() {
+  const r = store.get('range.' + P.id, null);
+  return r ? [Math.max(1, r[0]), Math.min(P.bars, r[1])] : [1, P.bars];
+}
+const wants = (n, hands) => hands === 'both' || n.h === (hands === 'right' ? 0 : 1);
+/** Indexes of the steps in play, honouring range, hand and repeat filters. */
+function stepList(c, drill) {
+  const [a, b] = range(), out = [];
+  let prev = '';
+  P.events.forEach((e, i) => {
+    if (e.bar < a || e.bar > b) return;
+    const ns = e.notes.filter(n => wants(n, c.hands) && !(drill && n.t));
+    if (!ns.length) return;
+    const sig = ns.map(n => n.m).join();
+    if (c.repeats && sig === prev) return;
+    prev = sig;
+    out.push(i);
+  });
+  return out;
+}
+function describe(notes) {
+  const part = (h, cls, label) => {
+    const ns = notes.filter(n => n.h === h);
+    return ns.length ? [el('span', { class: cls }, `${label} ${ns.map(n => n.n + (n.t ? ' (held)' : '')).join(' ')}`)] : [];
+  };
+  return [...part(1, 'lh', 'LH'), ...part(0, 'rh', 'RH')];
+}
+
+/* ---------- learn ---------- */
+const Learn = {
+  list: [], at: 0, timer: null, playing: false,
+  start(keep) {
+    this.stop();
+    this.list = stepList(S.learn);
+    const from = keep ? this.list.findIndex(i => i >= keep) : 0;
+    this.at = Math.max(0, from);
+    this.controls();
+    this.render(false);
+  },
+  controls() {
+    const c = $('controls');
+    c.textContent = '';
+    this.playBtn = el('button', { onclick: () => this.playing ? this.stop() : this.play() }, this.playing ? '❚❚' : '▶ Play');
+    const pct = el('span', { class: 'note', style: 'width:38px;text-align:right' }, S.learn.speed + '%');
+    const slider = el('input', { type: 'range', min: 10, max: 120, step: 5, value: S.learn.speed, 'aria-label': 'Speed' });
+    slider.oninput = () => { S.learn.speed = +slider.value; pct.textContent = slider.value + '%'; save(); };
+    c.append(
+      el('button', { onclick: () => this.go(0), 'aria-label': 'Restart' }, '⏮'),
+      el('button', { onclick: () => this.go(this.at - 1), 'aria-label': 'Back' }, '◀'),
+      el('button', { class: 'big', onclick: () => this.go(this.at + 1) }, 'Next ▶'),
+      this.playBtn, slider, pct);
+  },
+  go(i) {
+    this.stop();
+    if (!this.list.length) return;
+    const n = this.list.length;
+    this.at = S.learn.loop ? (i + n) % n : Math.max(0, Math.min(n - 1, i));
+    this.render(true);
+  },
+  jump(ev) {
+    let i = this.list.indexOf(ev);
+    if (i < 0) i = this.list.findIndex(x => x > ev);
+    if (i >= 0) this.go(i);
+    else {                       // tapped outside the loop range: widen it to the whole piece
+      store.set('range.' + P.id, [1, P.bars]);
+      this.start(ev); this.go(this.at);
+    }
+  },
+  seconds() {
+    const e = P.events[this.list[this.at]], next = P.events[this.list[this.at + 1]];
+    const bpm = (P.tempos[e.bar - 1] || P.tempo) * S.learn.speed / 100;
+    const end = next ? next.at : e.at + 1;
+    return Math.max(.06, (end - e.at) * 60 / bpm);
+  },
+  play() {
+    audio();
+    this.playing = true;
+    this.playBtn.textContent = '❚❚';
+    keepAwake(true);
+    let due = performance.now();
+    const tick = () => {
+      this.render(true);
+      due += this.seconds() * 1000;
+      this.timer = setTimeout(() => {
+        if (this.at + 1 >= this.list.length) {
+          if (!S.learn.loop) return this.stop();
+          this.at = 0;
+        } else this.at++;
+        tick();
+      }, Math.max(20, due - performance.now()));
+    };
+    tick();
+  },
+  stop() {
+    clearTimeout(this.timer);
+    this.playing = false;
+    if (this.playBtn) this.playBtn.textContent = '▶ Play';
+  },
+  render(sound) {
+    clearMarks();
+    boards.forEach(b => b.clear());
+    $('sheet').classList.remove('blind');
+    const info = $('info');
+    info.textContent = '';
+    if (!this.list.length) return info.append('Nothing to play in this range.');
+    const i = this.list[this.at], e = P.events[i];
+    const notes = e.notes.filter(n => wants(n, S.learn.hands));
+    notes.forEach(n => {
+      colourHead(n);
+      mark(n, e.sys, (n.h ? 'lh' : 'rh') + (n.t ? ' faint' : ''));
+      boardFor(n.h).set(n.m, n.h ? 'lh' : 'rh', n.n);
+    });
+    const nx = P.events[this.list[this.at + 1]];
+    nx?.notes.filter(n => wants(n, S.learn.hands)).forEach(n => mark(n, nx.sys, 'ring'));
+    scrollToSys(e.sys);
+    boards.forEach(b => b.show(notes.filter(n => b.hand === null || b.hand === n.h).map(n => n.m), false));
+    info.append(...describe(notes), el('span', { class: 'r' }, `bar ${e.bar} · ${this.at + 1}/${this.list.length}`));
+    if (sound) chord(notes.filter(n => !n.t), Math.min(2.5, Math.max(.35, this.seconds() * 1.3)));
+  }
+};
+
+/* ---------- drill ---------- */
+const Drill = {
+  start(from) {
+    Learn.stop();
+    clearTimeout(this.next_); clearInterval(this.clock);
+    this.pool = stepList(S.drill, true);
+    this.pos = from == null ? 0 : Math.max(0, this.pool.findIndex(i => i >= from));
+    this.chain = { first: this.pos, len: 1, k: 0 };
+    Object.assign(this, { score: 0, streak: 0, lives: 3, done: 0, clean: 0, left: 60, over: false, running: false, cur: null });
+    this.stats = store.get('stats.' + P.id, {});
+    this.controls();
+    homeBoards();
+    if (S.drill.order === 'random' || S.drill.order === 'weak') this.pos = this.pick();
+    this.ask();
+  },
+  controls() {
+    const c = $('controls');
+    c.textContent = '';
+    this.hud = el('div', { style: 'flex:1;font-weight:600' });
+    c.append(this.hud,
+      el('button', { onclick: () => this.replay() }, '🔊 Hear'),
+      el('button', { onclick: () => this.reveal() }, 'Show me'),
+      el('button', { onclick: () => this.skip() }, 'Skip'),
+      el('button', { onclick: () => this.start(), 'aria-label': 'Restart' }, '⟲'));
+  },
+  updateHud() {
+    const g = S.drill.game;
+    this.hud.textContent = g === 'sprint' ? `⏱ ${this.left}s · ${this.score} pts · 🔥${this.streak}`
+      : g === 'lives' ? `${'❤️'.repeat(this.lives)}${'🖤'.repeat(3 - this.lives)} ${this.score} pts`
+      : `${this.clean}/${this.done} clean · 🔥${this.streak}`;
+  },
+  weight(i) { const s = this.stats[i]; return s === undefined ? 1.2 : .15 + s * 5; },
+  pick() {
+    const n = this.pool.length;
+    if (n < 2) return 0;
+    if (S.drill.order === 'random') { let p; do p = Math.random() * n | 0; while (p === this.pos); return p; }
+    const w = this.pool.map((i, p) => p === this.pos ? 0 : this.weight(i));
+    let r = Math.random() * w.reduce((a, b) => a + b, 0);
+    return Math.max(0, w.findIndex(x => (r -= x) < 0));
+  },
+  advance() {
+    const o = S.drill.order, n = this.pool.length;
+    if (o === 'seq') {
+      if (this.pos + 1 >= n) {
+        if (S.drill.game === 'practice') return this.finish('Range complete');
+        this.pos = 0;
+      } else this.pos++;
+    } else if (o === 'chain') {
+      const c = this.chain;
+      if (++c.k >= c.len) { c.k = 0; c.len++; }
+      if (c.first + c.len > n) return this.finish('You built the whole chain');
+      this.pos = c.first + c.k;
+    } else this.pos = this.pick();
+    this.ask();
+  },
+  ask() {
+    if (!this.pool.length) { $('info').textContent = 'Nothing to drill in this range.'; return; }
+    const i = this.pool[this.pos], e = P.events[i];
+    let notes = e.notes.filter(n => wants(n, S.drill.hands) && !n.t);
+    this.shown = notes;                         // everything in the step
+    if (S.drill.ask === 'one') notes = [notes[Math.random() * notes.length | 0]];
+    const key = m => S.drill.octave ? m % 12 : m;
+    this.cur = { i, e, notes, need: new Set(notes.map(n => key(n.m))), got: new Map(), bad: false, shown: false, key };
+    boards.forEach(b => b.clear());
+    this.render();
+    this.updateHud();
+    if (S.drill.prompt === 'ear') this.replay();
+  },
+  render() {
+    const c = this.cur, e = c.e, d = S.drill;
+    clearMarks();
+    const blind = d.prompt === 'ear' && !c.complete;
+    $('sheet').classList.toggle('blind', blind);
+    $('cover-note').textContent = '🎧 Play what you hear (tap “Hear” to repeat)';
+    this.shown.forEach(n => {
+      const asked = c.notes.includes(n), found = c.got.has(c.key(n.m));
+      if (d.prompt === 'score' || c.shown) {
+        if (asked) colourHead(n);
+        mark(n, e.sys, found ? 'ok' : (n.h ? 'lh' : 'rh') + (asked ? '' : ' faint'));
+      } else if (found) mark(n, e.sys, 'ok');
+    });
+    if (d.prompt === 'memory' && !c.complete && !c.shown) this.cover(e);
+    if (d.prompt !== 'ear' || c.complete) scrollToSys(e.sys);
+    if (d.follow) boards.forEach(b => b.show(c.notes.filter(n => b.hand === null || b.hand === n.h).map(n => n.m), false));
+    const info = $('info');
+    info.textContent = '';
+    const total = c.need.size, have = [...c.need].filter(k => c.got.has(k)).length;
+    info.append(
+      el('span', {}, d.ask === 'one' ? 'Play the highlighted note' : `Notes found: ${have}/${total}`),
+      ...(c.shown ? describe(c.notes) : []),
+      el('span', { class: 'r' }, `bar ${e.bar}` + (d.order === 'chain' ? ` · chain ${this.chain.k + 1}/${this.chain.len}` : ` · ${this.pos + 1}/${this.pool.length}`)));
+  },
+  /** Play from memory: hide the music from the current step onwards. */
+  cover(e) {
+    const s = P.systems[e.sys], vb = sysEls[e.sys].viewBox.baseVal;
+    const x = Math.min(...e.notes.map(n => n.x)) - P.r * 2.5;
+    sysEls[e.sys].hl.prepend(svgEl('rect', { class: 'cover', x, y: vb.y, width: vb.x + s.w - x, height: vb.height }));
+    sysEls.forEach((el_, j) => { if (j > e.sys) el_.hl.append(svgEl('rect', { class: 'cover', x: el_.viewBox.baseVal.x, y: el_.viewBox.baseVal.y, width: el_.viewBox.baseVal.width, height: el_.viewBox.baseVal.height })); });
+  },
+  press(m, board) {
+    const c = this.cur;
+    if (!c || this.over || c.complete) return tone(m, .8);
+    if (!this.running) this.begin();
+    tone(m, .9);
+    const k = c.key(m);
+    if (c.need.has(k)) {
+      if (!c.got.has(k)) {
+        c.got.set(k, m);
+        const n = c.notes.find(x => c.key(x.m) === k);
+        boards.forEach(x => x.clear(m));
+        (board || boardFor(n.h)).set(m, 'ok', m === n.m ? n.n : keyName(m));
+      }
+    } else {
+      const bd = board || boards[0];
+      bd.set(m, 'bad');
+      setTimeout(() => { if (this.cur === c && !c.got.has(c.key(m))) bd.clear(m); }, 500);
+      this.miss();
+    }
+    if ([...c.need].every(x => c.got.has(x))) this.complete();
+    else this.render();
+    this.updateHud();
+  },
+  begin() {
+    this.running = true;
+    keepAwake(true);
+    if (S.drill.game === 'sprint') this.clock = setInterval(() => {
+      this.left--;
+      this.updateHud();
+      if (this.left <= 0) this.finish('Time!');
+    }, 1000);
+  },
+  miss() {
+    const c = this.cur;
+    if (c.bad) return;
+    c.bad = true;
+    this.streak = 0;
+    if (S.drill.game === 'lives' && --this.lives <= 0) this.finish('Out of lives');
+  },
+  complete() {
+    const c = this.cur;
+    c.complete = true;
+    this.done++;
+    if (!c.bad) {
+      this.clean++; this.streak++;
+      this.score += 10 + Math.min(20, this.streak);
+    }
+    this.stats[c.i] = Math.round(((this.stats[c.i] ?? 0) * .5 + (c.bad ? .5 : 0)) * 100) / 100;
+    store.set('stats.' + P.id, this.stats);
+    this.render();
+    if (c.notes.length > 1) setTimeout(() => chord(c.notes, .9), 120);
+    this.next_ = setTimeout(() => { if (!this.over) this.advance(); }, c.bad ? 900 : 450);
+  },
+  replay() { audio(); if (this.cur) chord(this.cur.notes, 1.6); },
+  reveal() {
+    const c = this.cur;
+    if (!c || c.complete || this.over) return;
+    if (!this.running) this.begin();
+    c.shown = true;
+    this.miss();
+    c.notes.forEach(n => { if (!c.got.has(c.key(n.m))) boardFor(n.h).set(n.m, n.h ? 'lh' : 'rh', n.n); });
+    boards.forEach(b => b.show(c.notes.filter(n => b.hand === null || b.hand === n.h).map(n => n.m), false));
+    this.replay();
+    if (!this.over) this.render();
+    this.updateHud();
+  },
+  skip() { if (this.cur && !this.cur.complete && !this.over) this.advance(); },
+  jump(ev) {
+    let p = this.pool.findIndex(i => i >= ev);
+    if (p < 0) return;
+    clearTimeout(this.next_);
+    this.pos = p;
+    this.chain = { first: p, len: 1, k: 0 };
+    this.ask();
+  },
+  finish(title) {
+    this.over = true;
+    clearInterval(this.clock); clearTimeout(this.next_);
+    const d = S.drill, key = `best.${P.id}.${d.game}.${d.ask}.${d.hands}.${d.prompt}.${range().join('-')}`;
+    const value = d.game === 'practice' ? (this.done ? Math.round(this.clean / this.done * 100) : 0) : this.score;
+    const best = store.get(key, 0);
+    if (value > best) store.set(key, value);
+    const unit = d.game === 'practice' ? '% clean' : ' points';
+    dialog(el('h3', {}, title),
+      el('p', { style: 'font-size:30px;margin:4px 0' }, value + unit),
+      el('p', { class: 'note' }, `${this.done} steps, ${this.clean} without a mistake. ` + (value > best ? 'New best!' : `Best: ${best}${unit}`)),
+      el('div', { class: 'row' },
+        el('button', { class: 'big', onclick: () => { closeDialogs(); this.start(); } }, 'Again'),
+        el('button', { onclick: () => { closeDialogs(); openOptions(); } }, 'Change drill')));
+  }
+};
+function keyPressed(m, board) {
+  if (!P) return;
+  if (S.mode === 'drill') Drill.press(m, board);
+  else tone(m, 1.2);
+}
+
+/* ---------- dialogs & options ---------- */
+function dialog(...kids) { $('dlgCard').textContent = ''; $('dlgCard').append(...kids); $('dlg').classList.add('show'); }
+function closeDialogs() { $('dlg').classList.remove('show'); $('opts').classList.remove('show'); }
+function seg(obj, key, choices, after) {
+  const box = el('div', { class: 'seg' });
+  for (const [val, label] of choices) {
+    const b = el('button', { class: obj[key] === val ? 'on' : '' }, label);
+    b.onclick = () => { obj[key] = val; save(); [...box.children].forEach(x => x.classList.toggle('on', x === b)); after?.(); };
+    box.append(b);
+  }
+  return box;
+}
+const row = (label, ...kids) => el('div', { class: 'row' }, el('label', {}, label), ...kids);
+function openOptions() {
+  Learn.stop();
+  clearInterval(Drill.clock); clearTimeout(Drill.next_);
+  const card = $('optsCard'), d = S.drill, l = S.learn;
+  const draw = () => {
+    card.textContent = '';
+    const [a, b] = range();
+    const from = el('input', { type: 'number', min: 1, max: P.bars, value: a, inputmode: 'numeric' });
+    const to = el('input', { type: 'number', min: 1, max: P.bars, value: b, inputmode: 'numeric' });
+    const set = (x, y) => { x = Math.max(1, Math.min(P.bars, x || 1)); y = Math.max(x, Math.min(P.bars, y || P.bars)); store.set('range.' + P.id, [x, y]); draw(); };
+    from.onchange = to.onchange = () => set(+from.value, +to.value);
+    const pre = el('select', {}, el('option', { value: '' }, 'Jump to a section…'), el('option', { value: `1-${P.bars}` }, 'Whole piece'),
+      ...P.sections.map(([n, x, y]) => el('option', { value: `${x}-${y}` }, `${n} (${x}–${y})`)));
+    pre.onchange = () => pre.value && set(...pre.value.split('-').map(Number));
+    card.append(el('h3', {}, S.mode === 'learn' ? 'Learn options' : 'Drill options'),
+      row('Bars', from, '–', to, pre),
+      row('Hands', seg(cfg(), 'hands', [['both', 'Both'], ['left', 'Left'], ['right', 'Right']])));
+    if (S.mode === 'learn') {
+      card.append(
+        row('Loop', seg(l, 'loop', [[true, 'On'], [false, 'Off']])),
+        row('Repeats', seg(l, 'repeats', [[false, 'Play all'], [true, 'Skip']])));
+    } else {
+      card.append(
+        row('Answer', seg(d, 'ask', [['all', 'Whole chord'], ['one', 'One note']])),
+        row('Order', seg(d, 'order', [['seq', 'In order'], ['random', 'Random'], ['weak', 'Weak spots'], ['chain', 'Chain']], draw)),
+        el('div', { class: 'note' }, { seq: 'Walk through the range step by step.', random: 'Jump to a random spot every time.', weak: 'Random, favouring the steps you miss.', chain: 'Play 1 step, then 2, then 3… from the start of the range. Tap the music to start elsewhere.' }[d.order]),
+        row('Prompt', seg(d, 'prompt', [['score', 'Score'], ['memory', 'Memory'], ['ear', 'By ear']], draw)),
+        el('div', { class: 'note' }, { score: 'The notes are highlighted on the music.', memory: 'The music is covered from the current step on.', ear: 'No music: you only hear it.' }[d.prompt]),
+        row('Game', seg(d, 'game', [['practice', 'Practice'], ['sprint', '60s sprint'], ['lives', '3 lives']])),
+        row('Repeats', seg(d, 'repeats', [[true, 'Skip'], [false, 'Ask all']])),
+        row('Octave', seg(d, 'octave', [[false, 'Exact'], [true, 'Any counts']])),
+        row('Keys follow', seg(d, 'follow', [[true, 'On'], [false, 'Off']])));
+    }
+    card.append(
+      row('Key size', seg(S, 'keySize', [['auto', 'Auto'], ['fit', 'All 88'], ['s', 'S'], ['m', 'M'], ['l', 'L']])),
+      row('Keyboards', seg(S, 'boards', [['auto', 'Auto'], ['one', 'One'], ['two', 'One per hand']])),
+      row('Sound', seg(S, 'sound', [[true, 'On'], [false, 'Off']])),
+      el('div', { class: 'row' }, el('button', { class: 'big', onclick: () => { closeDialogs(); restart(); } }, 'Done')),
+      el('div', { class: 'note' }, 'Keyboard or page-turner pedal: → / Page Down is next, ← / Page Up is back, space plays.'),
+      ...(P.credit ? [el('div', { class: 'note' }, P.credit)] : []));
+  };
+  draw();
+  $('opts').classList.add('show');
+}
+function restart() {
+  buildBoards();
+  sizeSheet();
+  S.mode === 'learn' ? Learn.start(Learn.list[Learn.at]) : Drill.start();
+}
+function askPass(meta) {
+  const input = el('input', { type: 'password', autocomplete: 'off', placeholder: 'Passphrase' });
+  const msg = el('div', { class: 'note' }, `${meta.title} is a purchased score, so it is stored encrypted. Enter your passphrase once on this device.`);
+  const go = async () => {
+    msg.textContent = 'Unlocking…';
+    try { await decrypt(meta.raw, input.value); } catch { msg.textContent = 'That passphrase did not work.'; return; }
+    store.set('pass', input.value.trim());
+    closeDialogs();
+    openPiece(meta.id);
+  };
+  input.onkeydown = e => e.key === 'Enter' && go();
+  dialog(el('h3', {}, '🔒 ' + meta.title), msg, el('div', { class: 'row' }, input),
+    el('div', { class: 'row' }, el('button', { class: 'big', onclick: go }, 'Unlock'), el('button', { onclick: () => { closeDialogs(); $('piece').value = S.piece; } }, 'Cancel')));
+}
+async function openPiece(id) {
+  Learn.stop();
+  clearInterval(Drill.clock); clearTimeout(Drill.next_);
+  const meta = PIECES.find(p => p.id === id) || PIECES[0];
+  const piece = await loadPiece(meta);
+  if (!piece) return askPass(meta);
+  P = piece;
+  S.piece = meta.id; save();
+  $('piece').value = meta.id;
+  Learn.list = []; Learn.at = 0;
+  buildBoards();
+  buildSheet();
+  $('sheet').scrollTop = 0;
+  setMode(S.mode);
+}
+function setMode(m) {
+  S.mode = m; save();
+  $('mLearn').classList.toggle('on', m === 'learn');
+  $('mDrill').classList.toggle('on', m === 'drill');
+  if (!P) return;
+  Learn.stop();
+  clearInterval(Drill.clock); clearTimeout(Drill.next_);
+  $('controls').textContent = '';
+  buildBoards();
+  sizeSheet();
+  m === 'learn' ? Learn.start(Learn.list[Learn.at]) : Drill.start(Learn.list[Learn.at]);
+}
+
+/* ---------- wiring ---------- */
+let lock = null;
+async function keepAwake(on) {
+  try { if (on && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; } } catch {}
+}
+document.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); if (S.mode === 'learn') keepAwake(true); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || !P || document.querySelector('.modal.show')) return;
+  const k = e.key;
+  if (S.mode === 'learn') {
+    if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown') Learn.go(Learn.at + 1);
+    else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') Learn.go(Learn.at - 1);
+    else if (k === ' ') Learn.playing ? Learn.stop() : Learn.play();
+    else return;
+  } else {
+    if (k === 'ArrowRight' || k === 'PageDown') Drill.skip();
+    else if (k === ' ') Drill.replay();
+    else return;
+  }
+  e.preventDefault();
+});
+let resizeTimer, lastSize = '';
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const size = innerWidth + 'x' + innerHeight;
+    if (!P || size === lastSize) return;
+    lastSize = size;
+    buildBoards(); sizeSheet();
+    if (S.mode === 'learn') Learn.render(false);
+    else if (Drill.cur) {
+      Drill.cur.got.forEach((m) => boards.forEach(b => b.set(m, 'ok')));
+      Drill.render();
+    }
+  }, 200);
+});
+$('mLearn').onclick = () => setMode('learn');
+$('mDrill').onclick = () => setMode('drill');
+$('gear').onclick = () => P && openOptions();
+$('opts').onclick = e => { if (e.target === $('opts')) { closeDialogs(); restart(); } };
+$('piece').onchange = e => openPiece(e.target.value);
+PIECES.forEach(p => $('piece').append(el('option', { value: p.id }, (p.locked ? '🔒 ' : '') + p.title)));
+const hash = new URLSearchParams(location.hash.slice(1));
+if (hash.get('k')) { store.set('pass', hash.get('k')); history.replaceState(null, '', location.pathname); }
+lastSize = innerWidth + 'x' + innerHeight;
+setMode(S.mode);
+const first = PIECES.find(p => p.id === S.piece) || PIECES[0];
+openPiece(first.locked && !store.get('pass', '') ? PIECES.find(p => !p.locked).id : first.id);
+</script>
+</body>
+</html>
