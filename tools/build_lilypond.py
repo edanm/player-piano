@@ -12,25 +12,38 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NAMES = 'CDEFGAB'
 
 
+def drop_block(s, name):
+    """Remove a top-level `\name { ... }` block, matching braces."""
+    m = re.search(r'^\\%s\s*\{' % name, s, flags=re.M)
+    if not m:
+        return s
+    depth, i = 0, m.end() - 1
+    while True:
+        depth += {'{': 1, '}': -1}.get(s[i], 0)
+        i += 1
+        if not depth:
+            return s[:m.start()] + s[i:]
+
+
 def prepare(src, cfg):
     s = src
     # our own layout: no header, narrow lines, one system per page
-    a = s.index('\\paper {')
-    b = s.index('%----- musical content')
+    s = drop_block(drop_block(s, 'paper'), 'header')
     paper = ('\\paper {\n  indent = 0\n  max-systems-per-page = 1\n  ragged-bottom = ##t\n'
-             f'  ragged-right = ##f\n  paper-width = {cfg.get("width", 140)}\\mm\n  paper-height = 120\\mm\n'
+             f'  ragged-right = ##f\n  paper-width = {cfg.get("width", 140)}\\mm\n  paper-height = {cfg.get("height", 120)}\\mm\n'
              '  top-margin = 12\\mm\n  bottom-margin = 2\\mm\n  left-margin = 4\\mm\n  right-margin = 2\\mm\n'
              '  print-page-number = ##f\n  oddFooterMarkup = ##f\n  oddHeaderMarkup = ##f\n'
              '  evenHeaderMarkup = ##f\n  evenFooterMarkup = ##f\n}\n\\header { tagline = ##f }\n\n')
-    s = s[:a] + paper + s[b:]
+    s = s.replace('\\include "articulate.ly"', '')
+    s = re.sub(r'(\\version "[^"]+"\n)', lambda m: m.group(1) + f'\\include "{HERE}/collect.ily"\n' + paper, s, count=1)
+    s = re.sub(r'set-global-staff-size \d+', f'set-global-staff-size {cfg.get("staffSize", 18)}', s)
     s = re.sub(r'breaks = \{.*?\n\}\n', 'breaks = { }\n', s, flags=re.S)
     s = s.replace('\\break', '').replace('\\noBreak', '')
-    s = s[:s.index('% generate midi')]
+    if '% generate midi' in s:
+        s = s[:s.index('% generate midi')]
+    s = re.sub(r'\\midi\s*\{\s*\}', '', s)
     s = re.sub(r'#\(ly:make-moment (\d+) (\d+) 0 0\)', r'#\1/\2', s)     # 2.19 tempo syntax
-    s = s.replace('\\context {\n      \\Score\n',
-                  '\\context { \\Voice \\consists #pp-engraver }\n    \\context {\n      \\Score\n', 1)
-    s = s.replace('\\include "articulate.ly"', f'\\include "{HERE}/collect.ily"')
-    return s
+    return s.replace('\\layout {', '\\layout {\n    \\context { \\Voice \\consists #pp-engraver }', 1)
 
 
 def main(src, cfg_path, out):
@@ -62,7 +75,7 @@ def main(src, cfg_path, out):
         groups[(float(main_m), float(grace))].append(
             dict(n=int(n), bar=int(bar), pos=float(pos), midi=int(midi), bpm=float(bpm),
                  name=NAMES[int(letter)] + {-2: '𝄫', -1: '♭', 0: '', 1: '♯', 2: '𝄪'}[int(alt)] + octave,
-                 h=0 if staff == 'md' else 1, tied=int(tied)))
+                 h=0 if staff in cfg.get('rightStaves', ['md']) else 1, tied=int(tied)))
     events, tempos, bar_len = [], {}, {}
     for key in sorted(groups):
         g = groups[key]
@@ -79,7 +92,7 @@ def main(src, cfg_path, out):
             notes[h['midi']] = dict(m=h['midi'], n=h['name'], h=h['h'], x=round(x + .66, 2), y=y, ids=[h['n']],
                                     **({'t': 1} if h['tied'] else {}))
         bar = g[0]['bar']
-        tempos[bar] = round(g[0]['bpm'])
+        tempos[bar] = round(g[0]['bpm']) or cfg['tempo']
         events.append(dict(bar=bar, b=round(g[0]['pos'] * 4, 4), sys=sys_i,
                            notes=sorted(notes.values(), key=lambda n: n['m']),
                            **({'g': 1} if key[1] else {})))

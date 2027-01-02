@@ -35,12 +35,15 @@ python3 tools/extract_musicnotes.py score.pdf pieces/x.config.json pieces/privat
 Octave lines, key changes and meters are listed by hand in the config. Rhythm in PDF-derived
 pieces is inferred from note spacing, so fast runs are approximate.
 
-`collect.ily` and `build_lilypond.py` were written against `rach-prelude23-05.ly`; another
-source may need small changes to the layout patching in `prepare()`.
+`build_lilypond.py` swaps in its own paper and header blocks. Set `rightStaves` in the config when
+the right hand's staves are not named `md` (the C-sharp minor uses `upA` and `upB`).
 
 ## Credits
 
-Rachmaninoff Op. 23 No. 5: engraving and data derived from Joram Berger's transcription for the
+Engravings and note data are derived from transcriptions for the
 [Mutopia Project](https://www.mutopiaproject.org), licensed
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The derived files here
-(`pieces/data/rach235.json` and its copy inside `index.html`) are under the same licence.
+(`pieces/data/*.json` and their copies inside `index.html`) are under the same licence.
+
+- Rachmaninoff Op. 23 No. 5: Joram Berger
+- Rachmaninoff Op. 3 No. 2: Petro Kostandy

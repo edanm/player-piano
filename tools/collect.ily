@@ -2,7 +2,11 @@
 #(define pp-port (open-output-file "notes.tsv"))
 #(define pp-count 0)
 
-#(define (pp-num v) (exact->inexact (if (ly:moment? v) (ly:moment-main v) v)))
+% an unset property (no tempo in the score yet) reads as 0
+#(define (pp-num v)
+   (cond ((ly:moment? v) (exact->inexact (ly:moment-main v)))
+         ((number? v) (exact->inexact v))
+         (else 0)))
 
 #(define (pp-engraver context)
    (let ((heads '()) (ties '()))
